@@ -182,6 +182,8 @@ document.addEventListener("input",function(ev){
   .cor { display:inline-block; font-family:var(--mono); font-size:11px; font-weight:600; color:#FFFFFF; border-radius:4px; padding:0 5px; margin:0 2px; white-space:nowrap; vertical-align:1px; }
   .c1 { background:var(--cor-1); }
   .pg { font-family:var(--mono); font-size:11px; color:var(--text-muted); white-space:nowrap; }
+  /* sul telefono il riferimento va a capo, altrimenti esce dalla scheda (24/12/2026) */
+  @media (max-width:640px) { .pg { white-space:normal; } }
   .integr { font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:.04em; color:var(--accent-amber); border:1px solid var(--accent-amber-border); background:var(--accent-amber-bg); border-radius:4px; padding:0 4px; white-space:nowrap; }
   @media (max-width:640px) {
     .headline { font-size:25px; }
@@ -270,6 +272,11 @@ html.js.motore-ko #nomotore{display:block}
   <label class="chk"><input type="checkbox" id="g2"><span>Escluse le <strong>altre condizioni pericolose per la vita</strong><small>l'algoritmo si usa solo con tutta la clinica: caratteristiche del dolore ed ECG</small></span></label>
   <label class="chk"><input type="checkbox" id="g3"><span>Paziente con <strong>sospetta SCA</strong>, non una popolazione di PS non selezionata<small>non si applica, per esempio, all'ictus o alla sepsi</small></span></label>
   <div id="gNote"></div>
+</div>
+<div class="card">
+  <h3>Qui non si usa</h3>
+  <label class="chk"><input type="checkbox" id="peri"><span>Nei giorni dopo un <strong>intervento non cardiaco</strong><small>l'algoritmo non è validato nel peri-operatorio: con questa casella non dà un esito</small></span></label>
+  <div id="periNote"></div>
 </div>
 <div class="card">
   <h3>Segnali che cambiano che cosa si fa, qualunque sia il valore</h3>
@@ -382,7 +389,7 @@ html.js.motore-ko #nomotore{display:block}
 <div class="card"><ul class="limiti" id="limiti"></ul></div>
 
 <div class="foot">
-  <strong>Fonti.</strong> Byrne RA, Rossello X, Coughlan JJ, et al. <em>2023 ESC Guidelines for the management of acute coronary syndromes.</em> Eur Heart J 2023;44:3720–3826: algoritmo della Fig. 6 (p. 3741), raccomandazioni della Recommendation Table 1 (p. 3739), gestione dei tre percorsi (§ 3.3.4.1, p. 3740). Supplementary data della stessa linea guida: soglie per saggio della Tab. S4 (p. 12), trascritte e verificate cella per cella sull'immagine della pagina; avvertenze d'uso e zona di osservazione della hs-cTnT (§ 3.3.2, pp. 12–13). Mills NL, Newby LK, Zaman S, et al. <em>Fifth Universal Definition of Myocardial Infarction (2026).</em> Eur Heart J 2026: Box 1, 2 e 6, pp. 8–9, 27. I 99° percentili proposti per saggio vengono dalle tabelle IFCC C-CB (v122019, dichiarati dal produttore), a cui la Quinta UDMI rimanda: sono un'<span class="integr">INTEGRAZIONE</span> e vale il valore del proprio laboratorio. Testo riformulato, nessun passo delle fonti riprodotto.<br>
+  <strong>Fonti.</strong> Halvorsen S, Mehilli J, Cassese S, et al. <em>2022 ESC Guidelines on cardiovascular assessment and management of patients undergoing non-cardiac surgery.</em> Eur Heart J 2022;43:3826–3924: l'algoritmo 0/1/2 h non validato nel peri-operatorio e la definizione del danno peri-operatorio (p. 3850), i prelievi prima, a 24 e a 48 h (Rec. Table 7, p. 3851). Byrne RA, Rossello X, Coughlan JJ, et al. <em>2023 ESC Guidelines for the management of acute coronary syndromes.</em> Eur Heart J 2023;44:3720–3826: algoritmo della Fig. 6 (p. 3741), raccomandazioni della Recommendation Table 1 (p. 3739), gestione dei tre percorsi (§ 3.3.4.1, p. 3740). Supplementary data della stessa linea guida: soglie per saggio della Tab. S4 (p. 12), trascritte e verificate cella per cella sull'immagine della pagina; avvertenze d'uso e zona di osservazione della hs-cTnT (§ 3.3.2, pp. 12–13). Mills NL, Newby LK, Zaman S, et al. <em>Fifth Universal Definition of Myocardial Infarction (2026).</em> Eur Heart J 2026: Box 1, 2 e 6, pp. 8–9, 27. I 99° percentili proposti per saggio vengono dalle tabelle IFCC C-CB (v122019, dichiarati dal produttore), a cui la Quinta UDMI rimanda: sono un'<span class="integr">INTEGRAZIONE</span> e vale il valore del proprio laboratorio. Testo riformulato, nessun passo delle fonti riprodotto.<br>
   <strong>Strumento di studio e di consultazione.</strong> Non è un dispositivo medico validato e non sostituisce il giudizio clinico né la lettura delle linee guida.
 </div>
 
@@ -459,6 +466,8 @@ html.js.motore-ko #nomotore{display:block}
      ritirato / dubbio / manca / regge3 (vedi ritiro). */
   function algoritmo(s) {
     var r = { p: null, perche: "", attesa: "", note: [], delta: null };
+    /* ESC 2022, chirurgia non cardiaca, p. 3850 (correzione del 24/12/2026) */
+    if (s.peri) { r.attesa = "non si usa dopo un intervento non cardiaco"; return r; }
     if (!s.gate) { r.attesa = "conferma il passo 1"; return r; }
     if (!s.saggio) { r.attesa = "scegli il saggio"; return r; }
     if (s.saggio === "altro") { r.attesa = "saggio senza algoritmo validato"; return r; }
@@ -561,6 +570,7 @@ html.js.motore-ko #nomotore{display:block}
     var senzaEsito = a.p === null && s.gate && s.saggio && s.saggio !== "altro" && s.alg && S4[s.alg] && S4[s.alg][s.saggio];
     if (sopra === 0) {
       r.testo = "nessun valore sopra il 99° percentile";
+      if (s.peri) { r.k = 9; r.stato = "peri"; r.testo = "nessun valore sopra il 99° percentile, finora: dopo un intervento non basta"; return r; }
       if (a.p === 2) { r.k = 9; r.stato = "smista"; r.testo = "nessun valore ancora sopra il 99° percentile: serve il prelievo successivo"; }
       else if (a.dubbio) { r.k = 9; r.stato = "dubbio"; r.testo = "nessun valore sopra il 99° percentile, ma a 3 h la variazione è rilevante"; }
       else if (a.p === 1 && o && o.esito === "no") { r.k = 9; r.stato = "oss"; r.testo = "nessun valore sopra il 99° percentile, ma i criteri a 3 h non sono soddisfatti"; }
@@ -590,7 +600,7 @@ html.js.motore-ko #nomotore{display:block}
     r.rel = rel;
     if (sopra >= 2 && rel !== null && Math.abs(rel) < 0.2) {
       r.k = 1;
-      r.blocco = a.p === 2 ? "rule-in" : (a.ritirato ? "ritirato" : (a.dubbio ? "dubbio" : (ossAperta ? "osservazione" : (senzaEsito ? "senzaesito" : ((serie3 || a.p === 0) ? "" : "corto")))));
+      r.blocco = s.peri ? "peri" : a.p === 2 ? "rule-in" : (a.ritirato ? "ritirato" : (a.dubbio ? "dubbio" : (ossAperta ? "osservazione" : (senzaEsito ? "senzaesito" : ((serie3 || a.p === 0) ? "" : "corto")))));
       r.testo = (s.stabile && !r.blocco) ? "compatibile con danno cronico" : "elevata e stabile: acuto o cronico?";
       r.note.push("stabile");
       return r;
@@ -610,7 +620,7 @@ html.js.motore-ko #nomotore{display:block}
   }
   function radio(n) { var e = document.querySelector('input[name="' + n + '"]:checked'); return e ? e.value : ""; }
   function S() {
-    var s = { g1: ck("g1"), g2: ck("g2"), g3: ck("g3"), f1: ck("f1"), f2: ck("f2"), f3: ck("f3"),
+    var s = { g1: ck("g1"), g2: ck("g2"), g3: ck("g3"), peri: ck("peri"), f1: ck("f1"), f2: ck("f2"), f3: ck("f3"),
               saggio: el("saggio").value, alg: radio("alg"), esordio: radio("esordio"),
               c0: num("c0"), c1: num("c1"), c3: num("c3"),
               sesso: radio("sesso"), url: num("url"), stabile: ck("stabile") };
@@ -654,6 +664,7 @@ html.js.motore-ko #nomotore{display:block}
     var gn = "";
     if (!s.gate && (s.g1 || s.g2 || s.g3)) gn = nota("stop", "<strong>Finché i tre punti non sono confermati, l'algoritmo non dà un esito.</strong> Con STEMI o equivalenti, o con indicazione a coronarografia immediata, questo strumento non serve." + pg("Fig. 6, p. 3741 · S p. 12"));
     el("gNote").innerHTML = gn;
+    el("periNote").innerHTML = s.peri ? nota("stop", "<strong>Dopo un intervento non cardiaco l'algoritmo 0 h/1 h/2 h non si usa.</strong> In chi ha una malattia o fattori di rischio cardiovascolari, compresa l'età da 65 anni in su, o sintomi suggestivi, e va a un intervento a rischio intermedio o alto, la troponina si dosa <strong>prima</strong> dell'intervento e poi a <strong>24 e 48 ore</strong> " + cor("I B") + ". Il danno peri-operatorio è un <strong>aumento</strong> più grande del limite superiore di norma stesso, il giorno 1 o 2 rispetto al valore pre-operatorio: con un limite di 16 ng/L, oltre 16 ng/L <strong>in più</strong>." + pg("ESC 2022, chirurgia non cardiaca, pp. 3850–3851")) : "";
 
     /* passo 2 */
     var alg2 = document.querySelector('input[name="alg"][value="2"]');
@@ -665,14 +676,15 @@ html.js.motore-ko #nomotore{display:block}
     if (s.saggio === "exl") sn += nota("info", "Per il Dimension EXL la Tab. S4 pubblica solo l'algoritmo <strong>0 h/1 h</strong>." + pg("S p. 12"));
     if (s.alg === "2" && (s.saggio === "clarity" || s.saggio === "triage")) sn += nota("", "Per questo saggio lo 0 h/2 h ha <strong>«basso», «nessun Δ» e «Δ» da definire (TBD)</strong>: restano solo il rule-out col valore molto basso e il rule-in col valore alto. Se puoi, usa lo 0 h/1 h." + pg("S p. 12"));
     if (s.alg === "2") sn += nota("info", "Lo 0 h/2 h è la <strong>seconda scelta</strong>: si usa se il prelievo a 1 h (±10 minuti) non è stato possibile, e solo se validato per il saggio." + pg("p. 3739 · S p. 13"));
-    el("saggioNote").innerHTML = sn;
+    el("saggioNote").innerHTML = s.peri ? "" : sn;
 
     /* passo 3 */
     var a = algoritmo(s);
-    el("soglie").innerHTML = tabellaSoglie(s, a);
+    el("soglie").innerHTML = s.peri ? "" : tabellaSoglie(s, a);
     el("deltaTx").textContent = (s.c0 !== null && s.c1 !== null) ? "variazione " + (s.c1 - s.c0 >= 0 ? "+" : "") + fmt(s.c1 - s.c0) + " ng/L" : "";
     var an = "", ap = "";
     /* i segnali del passo 1 governano il passo dopo, qualunque sia l'esito */
+    if (s.peri && (s.f1 || s.f2 || s.f3)) an += nota("stop", "<strong>Dolore in corso o ricorrente, quadro in crescendo o sospetto che resta alto: non aspettare le 24 ore.</strong> ECG subito, da ripetere, valutazione clinica ed ecocardiogramma; la troponina si ripete." + pg("UDMI5 p. 33 · ESC 2022, chirurgia non cardiaca, p. 3850"));
     var serie = s.f2 || s.f3;
     if (a.p === null) {
       el("algVal").textContent = "—";
@@ -733,6 +745,8 @@ html.js.motore-ko #nomotore{display:block}
       else if (a.manca) op = nota("", "Per leggere i prelievi successivi a un rule-out servono <strong>sesso e 99° percentile</strong>, al passo 5." + pg("S p. 12, avvertenza iv"));
       else if (a.dubbio) op = nota("", "<strong>Dopo il rule-out, " + a.dubbio + ":</strong> un aumento rilevante fra 0 e 3 h indica un sospetto alto, e il rule-out va rivalutato (lettura dello strumento)." + pg("p. 3740 · S p. 12"));
       else if (a.regge3) op = nota("info", "Dopo il rule-out, a 3 h " + fmt(s.c3) + " ng/L, variazione 0/3 h " + fmt(dif(s.c0, s.c3)) + ": il rule-out regge" + (s.saggio === "elecsys" ? " — sotto 15 e sotto 4, la combinazione validata della hs-cTnT." : ", sotto il 99° percentile e con una salita sotto il Δ del saggio (lettura dello strumento: per gli hs-cTnI i criteri a 3 h sono in sviluppo).") + pg("S p. 12"));
+    } else if (s.peri) {
+      op = '<p class="why">Dopo un intervento non cardiaco non si usa.</p>';
     } else if (a.p !== 1) {
       op = '<p class="why">Serve quando il passo 3 dà <strong>osservazione</strong>; dopo un rule-out, controlla che il rule-out regga.</p>';
     } else if (o.esito === null) {
@@ -762,6 +776,7 @@ html.js.motore-ko #nomotore{display:block}
     if (u.stato === "dubbio") unote += nota("", "Nessun valore sopra l'URL, ma dopo il rule-out la variazione fra 0 e 3 h è rilevante: il sospetto resta." + pg("p. 3740"));
     if (u.stato === "oss") unote += nota("", "Nessun valore sopra l'URL, ma a 3 h i criteri della zona di osservazione non sono soddisfatti: il sospetto resta, e la valutazione del rischio è individuale." + pg("S p. 12 · p. 3740"));
     if (u.stato === "finora") unote += nota("", "Un valore sotto il 99° percentile non basta: alla presentazione la sua sensibilità è di circa il 90%, e scende fino al 70% entro 3 h dall'esordio. Serve il rule-out dell'algoritmo, o il prelievo a 3 h." + pg("UDMI5 pp. 25, 27 · Box 6"));
+    if (u.stato === "peri") unote += nota("stop", "<strong>Dopo un intervento non cardiaco questi prelievi, da soli, non escludono il danno:</strong> servono il valore di prima dell'intervento e quelli a 24 e 48 ore." + pg("ESC 2022, chirurgia non cardiaca, pp. 3850–3851"));
     if (u.stato === "serie") unote += nota("stop", "<strong>Dolore in corso o ricorrente, o sospetto che resta alto:</strong> prima di escludere l'infarto servono i prelievi seriati, fino al prelievo a 3 h." + pg("UDMI5 Box 6, p. 27 · S p. 12"));
     if (u.stato === "convenzionale") unote += nota("info", "Nessun valore sopra l'URL a 0 e a 3 h: è la logica del <strong>percorso convenzionale</strong>, insieme a uno score di rischio clinico." + pg("UDMI5 p. 27"));
     if (u.dolore) unote += nota("info", "Con dolore che recidiva o sospetto che resta alto, una <strong>nuova troponina</strong> anche dopo questa serie." + pg("S p. 12, avvertenza iv"));
@@ -773,9 +788,11 @@ html.js.motore-ko #nomotore{display:block}
                      "dubbio": "con un rule-out da rivalutare:</strong> in acuto il danno acuto va escluso prima.",
                      "senzaesito": "finché l'algoritmo non ha un esito:</strong> manca il secondo prelievo, o le soglie non sono definite per questo saggio." }[u.blocco];
       if (perche) unote += nota("stop", "<strong>Non è «cronico» " + perche + pg("p. 3740 · UDMI5 p. 9"));
+      if (u.blocco === "peri") unote += nota("stop", "<strong>Non è «cronico» su questi soli prelievi:</strong> dopo un intervento non cardiaco è il valore pre-operatorio a distinguere il danno cronico da quello peri-operatorio." + pg("UDMI5 p. 33"));
       if (u.blocco === "corto") unote += nota("", "Con due soli prelievi ravvicinati il danno acuto si distingue male dal cronico, e in acuto la priorità è escluderlo con il percorso validato: il cronico si considera dopo un rule-out o con il prelievo a 3 h (lettura dello strumento)." + pg("UDMI5 p. 9"));
       unote += nota("info", "Il danno cronico si <strong>considera</strong> con due o più valori sopra il 99° percentile in situazione clinica stabile; si <strong>conferma</strong> con una condizione cardiaca o non cardiaca che rimodella il cuore; si <strong>esclude</strong> se l'aumento è spiegato da interferenza analitica o ridotta clearance." + pg("UDMI5 Box 2, p. 8"));
-      if (!s.stabile) unote += nota("stop", "<strong>Paziente non stabile:</strong> in acuto la priorità è escludere danno acuto o infarto con il percorso accelerato; valori stabili possono anche essere il picco o la coda di un infarto recente." + pg("UDMI5 pp. 9, 27"));
+      if (!s.stabile && s.peri) unote += nota("stop", "<strong>Paziente non stabile:</strong> la priorità è escludere un danno acuto o un infarto con ECG, clinica e confronto col valore pre-operatorio; valori stabili possono anche essere il picco o la coda di un infarto recente." + pg("UDMI5 pp. 9, 27, 33"));
+      else if (!s.stabile) unote += nota("stop", "<strong>Paziente non stabile:</strong> in acuto la priorità è escludere danno acuto o infarto con il percorso accelerato; valori stabili possono anche essere il picco o la coda di un infarto recente." + pg("UDMI5 pp. 9, 27"));
     }
     if ((u.k === 0 || u.stato === "finora") && s.esordio !== "oltre") unote += nota("", "Presentazione precoce: l'aumento può non vedersi <strong>nemmeno con i saggi ad alta sensibilità</strong>, e servono prelievi seriati." + pg("UDMI5 Box 6, p. 27"));
     if (u.k !== null && u.k !== 0 && s.c0 !== null && s.url !== null && s.c0 > 0) {
@@ -792,6 +809,7 @@ html.js.motore-ko #nomotore{display:block}
     lim.push("Valgono solo per i saggi elencati: un valore di un altro saggio non si confronta con queste soglie." + pg("S p. 12"));
     lim.push("Le soglie sono le stesse a ogni età, sesso e funzione renale; soglie ottimizzate per gli ultra-75enni e per la disfunzione renale non hanno dato un bilancio costantemente migliore." + pg("S p. 12"));
     lim.push("Tempo del prelievo, non del referto: 0 h e 1 h sono i momenti in cui si preleva il sangue, e il secondo prelievo si fa anche senza il primo risultato." + pg("S p. 12"));
+    if (s.peri) lim.push("Dopo un intervento non cardiaco lo strumento <strong>non dà</strong> un percorso, «nessun danno» né «cronico», e non applica il criterio della ESC 2022 a 24 e 48 ore." + pg("ESC 2022, chirurgia non cardiaca, p. 3850"));
     if (s.saggio === "triage") lim.push("TriageTrue: il 99° percentile per sesso non è nelle tabelle IFCC consultate — <strong>DA VERIFICARE</strong> col laboratorio.");
     if (s.saggio === "clarity") lim.push("Clarity: nella tabella IFCC riportata il percentile complessivo (8,67) è più basso di entrambi quelli per sesso (8,76 e 9,23): controlla il valore col laboratorio.");
     lim.push("Il 99° percentile proposto è quello <strong>dichiarato dal produttore</strong> (IFCC): vale il valore del tuo laboratorio.");
